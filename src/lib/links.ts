@@ -14,51 +14,13 @@ export interface LinkView {
   description?: string
   tag?: TagId
   icon?: string
+  /** Curated friend-list membership; the Links page renders friends in `order` sequence. */
+  friend: boolean
   /** Render the card dimmed and non-interactive; the link stays in every listing. */
   disabled: boolean
   /** Localized explanation, shown as the disabled card's hover title. */
   disabledReason?: string
 }
-
-/**
- * Curated friend links, in display order. The Links page lists every other entry in its
- * "all links" section first, so a friend never appears twice on the page.
- *
- * The site's own link (`SELF_LINK_SLUG`) stays in this list on purpose: its card is styled by the
- * same listing, and a fork can keep the original site as a friend without editing the page. The
- * "this site" reference panel below the list is a separate, copyable summary for link exchanges.
- */
-export const FRIEND_LINK_SLUGS = [
-  'umb-ink',
-  'shiyu-dev',
-  'imaegoo-s-blog',
-  'pinpe',
-  'blog-rainiar-top',
-  'canxin',
-  'notbigcake-net',
-  'blog-askrabbit-net',
-  'dongyue-org',
-  'dkrain-com',
-  'snowiest',
-  'peter267',
-  'mashirl',
-  'removeif',
-  'churk-s-blog',
-  'zeora-s-blog',
-  'fishcpy',
-  'kioshiroi-s-cs-learning-road',
-  'yutong-s-site',
-  'vullfin-s-blog',
-  'silvaire-s-blog',
-  'blog-lxlovo-top',
-  'hikaru-lab',
-  'linmeng-blog',
-  'feiqi3-cn',
-  'x1anyu-cn',
-]
-
-/** The site's own link, also featured in the "this site" reference panel. */
-export const SELF_LINK_SLUG = 'snowiest'
 
 /** Display name in `lang`, falling back to the other language; the schema guarantees one exists. */
 export function linkName(link: Link, lang: Lang): string {
@@ -86,6 +48,7 @@ export function toLinkView(link: Link, lang: Lang): LinkView {
     description: linkDescription(link, lang),
     tag: link.data.tag,
     icon: link.data.icon,
+    friend: link.data.friend,
     disabled: link.data.disabled,
     disabledReason: linkDisabledReason(link, lang),
   }
@@ -105,15 +68,17 @@ function assertLinkConventions(links: Link[]): void {
 }
 
 /**
- * All links in a stable display order. The order is deterministic (by slug) but carries no
- * meaning; the Links page labels the list as unordered.
+ * All links in a stable display order: explicit `order` first, then slug. Friend links carry a
+ * deliberate position; every other link keeps the deterministic slug order.
  */
 export async function getLinks(): Promise<Link[]> {
   const links = await getCollection('links')
   await assertKnownTags(links)
   assertLinkConventions(links)
-  return [...links].sort((a, b) =>
-    a.data.slug < b.data.slug ? -1 : a.data.slug > b.data.slug ? 1 : 0,
+  return [...links].sort(
+    (a, b) =>
+      a.data.order - b.data.order ||
+      (a.data.slug < b.data.slug ? -1 : a.data.slug > b.data.slug ? 1 : 0),
   )
 }
 
@@ -122,17 +87,26 @@ export async function getLinksByTag(tag: TagId): Promise<Link[]> {
   return (await getLinks()).filter((link) => link.data.tag === tag)
 }
 
-/**
- * The curated friend links in `FRIEND_LINK_SLUGS` order. A slug with no matching entry fails the
- * build instead of silently dropping a friend.
- */
+/** Friend links, in the curated `order` sequence defined in their frontmatter. */
 export async function getFriendLinks(): Promise<Link[]> {
-  const links = await getLinks()
-  return FRIEND_LINK_SLUGS.map((slug) => {
-    const link = links.find((candidate) => candidate.data.slug === slug)
-    if (!link) throw new Error(`Friend link "${slug}" is not defined in the links collection.`)
-    return link
-  })
+  return (await getLinks()).filter((link) => link.data.friend)
+}
+
+/**
+ * The site's own link, also featured in the "this site" reference panel. Exactly one link must
+ * carry `self: true`; a missing or duplicated marker fails the build instead of silently dropping
+ * the panel.
+ */
+export async function getSelfLink(): Promise<Link> {
+  const selfLinks = (await getLinks()).filter((link) => link.data.self)
+
+  if (selfLinks.length !== 1) {
+    throw new Error(
+      `Expected exactly one link with "self: true", found ${selfLinks.length}. Mark the site's own link in src/content/links/.`,
+    )
+  }
+
+  return selfLinks[0]
 }
 
 /** All links as localized cards, in the same stable display order as `getLinks`. */
@@ -145,7 +119,12 @@ export async function getLinkViewsByTag(tag: TagId, lang: Lang): Promise<LinkVie
   return (await getLinksByTag(tag)).map((link) => toLinkView(link, lang))
 }
 
-/** Curated friend links as localized cards, in `FRIEND_LINK_SLUGS` order. */
+/** Friend links as localized cards, in the curated `order` sequence. */
 export async function getFriendLinkViews(lang: Lang): Promise<LinkView[]> {
   return (await getFriendLinks()).map((link) => toLinkView(link, lang))
+}
+
+/** The site's own link as a localized card, for the "this site" reference panel. */
+export async function getSelfLinkView(lang: Lang): Promise<LinkView> {
+  return toLinkView(await getSelfLink(), lang)
 }

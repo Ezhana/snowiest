@@ -120,6 +120,12 @@ const links = defineCollection({
     // Bilingual explanation for a disabled link, surfaced as the card's hover title. Optional,
     // because a disabled link is still meaningful without one.
     disabledReason: localizedText.optional(),
+    // Curated friend-list membership and position. The Links page renders friends first, in
+    // `order` sequence; every other link keeps the deterministic slug order.
+    friend: z.boolean().default(false),
+    order: z.number().int().default(1000),
+    // Marks the site's own link, which also powers the "this site" reference panel.
+    self: z.boolean().default(false),
   }),
 })
 

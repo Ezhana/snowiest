@@ -6,12 +6,7 @@ import CopyButton from '../site/CopyButton.astro'
 import { SITE_LINK_EXCHANGE_URL } from '../../consts'
 import { linksCopy } from '../../i18n/pages/links'
 import { getLang } from '../../i18n/ui'
-import {
-  FRIEND_LINK_SLUGS,
-  SELF_LINK_SLUG,
-  getFriendLinkViews,
-  getLinkViews,
-} from '../../lib/links'
+import { getFriendLinkViews, getLinkViews, getSelfLinkView } from '../../lib/links'
 
 const lang = getLang(Astro.currentLocale)
 const copy = linksCopy[lang]
@@ -24,11 +19,8 @@ const copy = linksCopy[lang]
  */
 const allLinks = await getLinkViews(lang)
 const friendLinks = await getFriendLinkViews(lang)
-const friendSlugs = new Set<string>(FRIEND_LINK_SLUGS)
-const otherLinks = allLinks.filter((link) => !friendSlugs.has(link.slug))
-
-const selfLink = allLinks.find((link) => link.slug === SELF_LINK_SLUG)
-if (!selfLink) throw new Error(`Link "${SELF_LINK_SLUG}" is not defined in the links collection.`)
+const otherLinks = allLinks.filter((link) => !link.friend)
+const selfLink = await getSelfLinkView(lang)
 
 const selfDescription = selfLink.description
 
