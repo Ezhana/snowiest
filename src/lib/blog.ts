@@ -74,7 +74,7 @@ function postFolder(post: BlogPost): string | undefined {
 }
 
 /**
- * URL slug and translation key: the post's folder inside `src/content/blog/`. Every language
+ * URL slug and translation key: the post's folder inside `.content/blog/`. Every language
  * version lives in the same folder (e.g. `hello-astro/zh.md` and `hello-astro/en.md`), so the
  * folder pairs translations and becomes the URL; Markdown filenames carry no meaning.
  */
@@ -95,7 +95,7 @@ function assertPostConventions(posts: BlogPost[]): void {
 
     if (!slug) {
       throw new Error(
-        `Post "${post.filePath ?? post.id}" must live in its own folder, e.g. src/content/blog/hello-astro/zh.md.`,
+        `Post "${post.filePath ?? post.id}" must live in its own folder, e.g. .content/blog/hello-astro/zh.md.`,
       )
     }
 

@@ -44,6 +44,26 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: Checkout content
+        if: github.repository == 'Ezhana/snowiest'
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$CONTENT_DEPLOY_KEY" > ~/.ssh/content_deploy_key
+          chmod 600 ~/.ssh/content_deploy_key
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+          GIT_SSH_COMMAND="ssh -i $HOME/.ssh/content_deploy_key -o IdentitiesOnly=yes" \
+            git clone --depth 1 git@github.com:Ezhana/snowiest-content.git .content
+        env:
+          CONTENT_DEPLOY_KEY: ${{ secrets.CONTENT_DEPLOY_KEY }}
+
+      - name: Require content
+        if: github.repository == 'Ezhana/snowiest'
+        run: node scripts/content-sync.mjs --require
+
+      - name: Prepare example content
+        if: github.repository != 'Ezhana/snowiest'
+        run: node scripts/content-sync.mjs --fallback
+
       - name: Lint
         run: pnpm lint:check
 
@@ -66,6 +86,7 @@ jobs:
 
   deploy:
     name: Deploy
+    if: github.repository == 'Ezhana/snowiest'
     needs: build
     runs-on: ubuntu-latest
 

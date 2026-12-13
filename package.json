@@ -9,12 +9,13 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
+    "dev": "node scripts/content-sync.mjs && astro dev",
+    "build": "node scripts/content-sync.mjs && astro build",
     "preview": "astro preview",
-    "check": "astro check",
+    "check": "node scripts/content-sync.mjs && astro check",
     "astro": "astro",
     "content": "node scripts/content.mjs",
+    "content:sync": "node scripts/content-sync.mjs --update",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:check": "eslint . --no-fix",

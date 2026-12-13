@@ -1,15 +1,31 @@
 # 内容管理指南
 
-站点的内容都在 `src/content/` 下，按资源类型分为四个集合，完全基于 Git，没有后台或 CMS：
+站点的内容来自私有仓库 `Ezhana/snowiest-content`，构建前由 `scripts/content-sync.mjs` 同步到代码仓库的 `.content/`（gitignore），再按资源类型分为四个集合，完全基于 Git，没有后台或 CMS：
 
-| 集合      | 目录                   | 用途                             |
-| :-------- | :--------------------- | :------------------------------- |
-| `blog`    | `src/content/blog/`    | 文章                             |
-| `links`   | `src/content/links/`   | 链接：友链、工具、常逛的站点等   |
-| `moments` | `src/content/moments/` | 动态：一两句话的短内容           |
-| `tags`    | `src/content/tags/`    | 标签：一个标签一个 Markdown 文件 |
+| 集合      | 目录                | 用途                             |
+| :-------- | :------------------ | :------------------------------- |
+| `blog`    | `.content/blog/`    | 文章                             |
+| `links`   | `.content/links/`   | 链接：友链、工具、常逛的站点等   |
+| `moments` | `.content/moments/` | 动态：一两句话的短内容           |
+| `tags`    | `.content/tags/`    | 标签：一个标签一个 Markdown 文件 |
 
 日常新建内容推荐用 [content CLI](content-cli.md)（`pnpm content ...`），它负责生成元数据和文件名；也可以用编辑器直接建文件，规则见下文。推送 `main` 后由 GitHub Actions 构建并发布。
+
+## 内容仓库与同步
+
+内容不在代码仓库里。首次开发或有内容更新时：
+
+```sh
+pnpm content:sync   # clone/pull 到 .content/
+```
+
+`pnpm dev` / `pnpm build` 在 `.content/` 缺失时会尝试 clone。没有私有仓库权限时（例如 fork），可以用示例内容：
+
+```sh
+CONTENT_FALLBACK=1 pnpm dev
+```
+
+CLI 把新内容写入 `.content/`，提交发生在内容仓库，不在代码仓库。
 
 ## 双语字段与回退
 
@@ -20,7 +36,7 @@
 ### 目录与语言
 
 - 中文是默认语言：中文页面在 `/`、`/blog/`、`/about/`，英文界面在 `/en` 前缀下。
-- 每篇文章一个目录，**目录名就是 slug，也是 URL**：`src/content/blog/hello-astro/` → `/blog/hello-astro/`。
+- 每篇文章一个目录，**目录名就是 slug，也是 URL**：`.content/blog/hello-astro/` → `/blog/hello-astro/`。
 - 目录内的 Markdown 文件名不参与路由和配对，可以任意命名；推荐按语言命名，例如 `zh.md` 和 `en.md`。
 - 语言由 frontmatter 的 `lang` 决定：`zh`（默认）或 `en`。文件名不决定语言。
 - 英文译文与中文原文放在同一个目录里，共享目录名和 URL：`hello-astro/zh.md` 与 `hello-astro/en.md`。
@@ -32,7 +48,7 @@
 目录决定 slug，`lang` 决定语言，文件名只是 Markdown 文件的标签。
 
 ```text
-src/content/blog/
+.content/blog/
 ├── hello-astro/
 │   ├── zh.md
 │   └── en.md
@@ -52,9 +68,9 @@ pnpm content blog new                 # 交互询问标题、slug、摘要、标
 pnpm content blog new <slug> --title '标题' --description '摘要' --no-edit
 ```
 
-CLI 会创建 `src/content/blog/<slug>/<lang>.md`，写入 `title`、`description`、`pubDate`、`tags`、`lang`，并把 `draft` 设为 `true`。写完后用 `pnpm content blog publish <slug>` 发布。
+CLI 会创建 `.content/blog/<slug>/<lang>.md`，写入 `title`、`description`、`pubDate`、`tags`、`lang`，并把 `draft` 设为 `true`。写完后用 `pnpm content blog publish <slug>` 发布。
 
-手动创建时新建 `src/content/blog/<slug>/` 目录，在里面写 `zh.md`（需要组件时用 `.mdx`，文件名任意）：
+手动创建时新建 `.content/blog/<slug>/` 目录，在里面写 `zh.md`（需要组件时用 `.mdx`，文件名任意）：
 
 ```yaml
 ---
@@ -90,7 +106,7 @@ lang: zh # 可选，默认 zh；英文译文写 en
 | `description` | 是   | 摘要，列表/SEO/RSS 共用                                                 |
 | `pubDate`     | 是   | 排序、时间轴、分页依据；`YYYY-MM-DD` 或带时区偏移的 ISO 8601 时间       |
 | `updatedDate` | 否   | 详情页显示最后更新时间；格式同 `pubDate`，且不能早于 `pubDate`          |
-| `tags`        | 否   | 标签 id 数组，必须在 `src/content/tags/<id>.md` 中定义                  |
+| `tags`        | 否   | 标签 id 数组，必须在 `.content/tags/<id>.md` 中定义                     |
 | `heroImage`   | 否   | 本地封面图，路径相对于当前文件；同时用于列表缩略图、详情大图和 OG image |
 | `draft`       | 否   | `true` 时只在开发服务器可见，生产构建排除                               |
 | `lang`        | 否   | `zh`（默认）或 `en`；译文与原文同目录，推荐文件名用语言代码             |
@@ -102,7 +118,7 @@ lang: zh # 可选，默认 zh；英文译文写 en
 链接不只用于友链：朋友、工具、参考资料、常逛的站点都放在同一个集合里。一个链接一个文件：
 
 ```text
-src/content/links/
+.content/links/
 ├── astro.md
 ├── bangumi.md
 ├── github.md
@@ -154,7 +170,7 @@ icon: 'https://astro.build/favicon.svg'
 动态是零配置的短内容：正文就是 Markdown 本体，发布时间来自文件名，默认不需要任何 frontmatter。
 
 ```text
-src/content/moments/
+.content/moments/
 └── 2026-11-17T18-30-00+0800.md
 ```
 
@@ -180,7 +196,7 @@ echo '来自管道的一句话' | pnpm content moment add
 标签和链接一样，一个标签一个 Markdown 文件，文件名就是标签 id：
 
 ```text
-src/content/tags/
+.content/tags/
 ├── design.md
 └── engineering.md
 ```
@@ -263,7 +279,7 @@ pnpm format:check
 - 首页时间轴；
 - `/rss.xml`、`/atom.xml` 与 `/en/rss.xml`、`/en/atom.xml`；
 - 文章详情页的目录：桌面侧栏、手机 header、平板浮动按钮、抽屉、无 JS 兜底和回到顶部。
-- 长目录：`src/content/blog/long-toc-test/zh.md` 是一篇 `draft: true` 的测试文章，专门检查目录限高、内部滚动和回到顶部，正常发布时保持草稿即可。
+- 长目录：`.content/blog/long-toc-test/zh.md` 是一篇 `draft: true` 的测试文章，专门检查目录限高、内部滚动和回到顶部，正常发布时保持草稿即可。
 
 ## 当前页面入口
 

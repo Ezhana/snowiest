@@ -2,7 +2,7 @@ import { getCollection, type CollectionEntry } from 'astro:content'
 import { localizedValue } from '../i18n/localized'
 import type { Lang } from '../i18n/ui'
 
-/** A tag record; the collection stores one file per tag under `src/content/tags/`. */
+/** A tag record; the collection stores one file per tag under `.content/tags/`. */
 export type TagEntry = CollectionEntry<'tags'>
 
 /**
@@ -27,7 +27,7 @@ export async function getTags(): Promise<TagDefinition[]> {
   const definitions = tags.map((tag) => {
     if (!TAG_ID_PATTERN.test(tag.id)) {
       throw new Error(
-        `Tag "${tag.id}" has an invalid id. Use lowercase ASCII words joined by hyphens, e.g. src/content/tags/engineering.md.`,
+        `Tag "${tag.id}" has an invalid id. Use lowercase ASCII words joined by hyphens, e.g. .content/tags/engineering.md.`,
       )
     }
 
@@ -82,7 +82,7 @@ export async function assertKnownTags(entries: TaggedEntry[]): Promise<void> {
     for (const tagId of tagIds) {
       if (!known.has(tagId)) {
         throw new Error(
-          `Unknown tag "${tagId}" in ${entry.filePath ?? entry.id}. Define src/content/tags/${tagId}.md or use one of: ${[...known].join(', ')}.`,
+          `Unknown tag "${tagId}" in ${entry.filePath ?? entry.id}. Define .content/tags/${tagId}.md or use one of: ${[...known].join(', ')}.`,
         )
       }
     }

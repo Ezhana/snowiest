@@ -38,6 +38,9 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: Prepare example content
+        run: node scripts/content-sync.mjs --fallback
+
       - name: Lint
         run: pnpm lint:check
 

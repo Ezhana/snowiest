@@ -2,9 +2,9 @@
 /**
  * Content CLI.
  *
- * Creates and edits content under `src/content/` from the terminal. It runs on plain Node,
+ * Creates and edits content under `.content/` from the terminal. It runs on plain Node,
  * outside Vite: shared paths and the moment filename format come from dependency-free TypeScript
- * modules, while tags are one Markdown file per tag under `src/content/tags/`.
+ * modules, while tags are one Markdown file per tag under `.content/tags/`.
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, statSync } from 'node:fs'
@@ -46,7 +46,7 @@ async function usageText() {
            [--description <中文介绍>] [--description-en <英文介绍>] [--tag <id>]
       添加一个链接（友链、工具、常逛的站点等）。
   tag add <id> [--zh <中文名>] [--en <英文名>]
-      添加标签文件 src/content/tags/<id>.md。
+      添加标签文件 .content/tags/<id>.md。
   tag list
       列出全部标签。
   tag remove <id>

@@ -1,5 +1,5 @@
 /**
- * Tag registry stored as one Markdown file per tag under `src/content/tags/`.
+ * Tag registry stored as one Markdown file per tag under `.content/tags/`.
  *
  * The filename is the tag id; the frontmatter carries the bilingual label and the navigation
  * order. The site reads the same files through the `tags` content collection, so this module and

@@ -4,39 +4,43 @@
 
 - 线上站点：<https://ezhana.github.io/snowiest/>
 - 源码仓库：<https://github.com/Ezhana/snowiest>
+- 内容仓库：私有（`Ezhana/snowiest-content`），构建时同步到 `.content/`
 - 托管：GitHub Pages（`main` 分支推送后由 GitHub Actions 自动构建并部署）
 
 ## 本地开发
 
 ```sh
 pnpm install
+pnpm content:sync  # 拉取私有内容仓库到 .content/
 pnpm dev        # 启动开发服务器，默认 http://localhost:4321
 pnpm build      # 构建到 ./dist
 pnpm preview    # 预览构建结果
 ```
 
+没有内容仓库权限时，可以用示例内容构建：`CONTENT_FALLBACK=1 pnpm build`（`pnpm dev` 同理）。
+
 其他命令：
 
-| 命令                | 作用                       |
-| :------------------ | :------------------------- |
-| `pnpm content`      | 创建内容、维护标签，见下文 |
-| `pnpm lint`         | 运行 ESLint                |
-| `pnpm format`       | 使用 Prettier 格式化       |
-| `pnpm format:check` | 检查格式                   |
+| 命令                | 作用                                |
+| :------------------ | :---------------------------------- |
+| `pnpm content`      | 创建内容、维护标签，见下文          |
+| `pnpm content:sync` | 拉取/更新私有内容仓库到 `.content/` |
+| `pnpm lint`         | 运行 ESLint                         |
+| `pnpm format`       | 使用 Prettier 格式化                |
+| `pnpm format:check` | 检查格式                            |
 
 ## 项目结构
 
 ```text
 ├── .github/workflows/deploy.yml  # GitHub Pages 部署流水线
+├── .content/                     # 私有内容仓库的本地同步（gitignore）
+├── examples/content/             # 无内容仓库权限时使用的示例内容
 ├── public/                       # 静态资源
-├── scripts/content.mjs           # content CLI（moment / blog / link）
+├── scripts/content.mjs           # content CLI（moment / blog / link / tag）
+├── scripts/content-sync.mjs      # 同步/回退内容仓库
 ├── src/
 │   ├── assets/                   # 参与构建优化的图片
 │   ├── components/               # 组件：pages/ 为双语页面实现，其余按 feature 分目录
-│   ├── content/blog/             # 文章
-│   ├── content/links/            # 链接（友链、工具、常逛的站点等）
-│   ├── content/moments/          # 动态
-│   ├── content/tags/             # 标签：一个标签一个 Markdown 文件
 │   ├── lib/                      # 内容查询、标签数据与跨 feature 客户端工具
 │   ├── i18n/                     # 中英文案（界面文案 + 页面文案）与路由
 │   ├── layouts/                  # 页面与文章布局
@@ -53,6 +57,7 @@ pnpm preview    # 预览构建结果
 快速开始：
 
 ```sh
+pnpm content:sync
 pnpm content moment add 今天把 content CLI 写完了 --tag engineering
 pnpm content blog new
 pnpm content blog publish <slug>
@@ -71,7 +76,7 @@ base: '/snowiest',
 
 站内绝对路径统一通过 `withBase()`（`src/consts.ts`）拼接，保证资源与链接带上 `/snowiest` 前缀。
 
-推送到 `main` 分支，或在 GitHub Actions 页面手动触发 **Deploy to GitHub Pages** 工作流即可发布。
+推送到 `main` 分支，或在 GitHub Actions 页面手动触发 **Deploy to GitHub Pages** 工作流即可发布。部署工作流用只读 deploy key 拉取私有内容仓库；内容仓库推送后通过 `SITE_DISPATCH_TOKEN` 触发部署（未配置时仍会由每日定时构建发布）。
 
 ## 许可
 

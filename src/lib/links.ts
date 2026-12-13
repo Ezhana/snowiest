@@ -102,7 +102,7 @@ export async function getSelfLink(): Promise<Link> {
 
   if (selfLinks.length !== 1) {
     throw new Error(
-      `Expected exactly one link with "self: true", found ${selfLinks.length}. Mark the site's own link in src/content/links/.`,
+      `Expected exactly one link with "self: true", found ${selfLinks.length}. Mark the site's own link in .content/links/.`,
     )
   }
 

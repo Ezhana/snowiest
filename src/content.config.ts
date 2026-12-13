@@ -25,7 +25,7 @@ const frontmatterDate = z
   })
 
 const blog = defineCollection({
-  // Load Markdown and MDX files in the `src/content/blog/` directory.
+  // Load Markdown and MDX files in the `blog/` collection under `.content/`.
   loader: glob({ base: `./${BLOG_CONTENT_DIR}`, pattern: '**/*.{md,mdx}' }),
   // Type-check frontmatter using a schema
   schema: ({ image }) =>
@@ -76,7 +76,7 @@ const bilingualText = z.object({
 })
 
 const tags = defineCollection({
-  // One file per tag: `src/content/tags/<id>.md`, mirroring the links collection. The filename is
+  // One file per tag: `.content/tags/<id>.md`, mirroring the links collection. The filename is
   // the tag id and the frontmatter carries the bilingual label and the navigation order.
   loader: glob({
     base: `./${TAGS_CONTENT_DIR}`,
@@ -91,7 +91,7 @@ const tags = defineCollection({
 })
 
 const links = defineCollection({
-  // One file per link: `src/content/links/<slug>.md`. A link is not necessarily a friend link;
+  // One file per link: `.content/links/<slug>.md`. A link is not necessarily a friend link;
   // the same collection holds friends, tools, references and other places worth listing.
   loader: glob({
     base: `./${LINKS_CONTENT_DIR}`,

@@ -1,5 +1,6 @@
 # Ignore artifacts:
 build
 coverage
+.content
 
 pnpm-lock.yaml
