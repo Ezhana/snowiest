@@ -1,6 +1,6 @@
 ---
 import type { TagId } from '../../lib/tags'
-import { TAG_DEFINITIONS } from '../../lib/tags'
+import { getTags } from '../../lib/tags'
 import { getLang, useTranslations } from '../../i18n/ui'
 import { localeUrl } from '../../i18n/routing'
 import Tag from './Tag.astro'
@@ -12,6 +12,7 @@ interface Props {
 const { activeTag } = Astro.props
 const lang = getLang(Astro.currentLocale)
 const t = useTranslations(lang)
+const tags = await getTags()
 
 const allHref = localeUrl(lang, '/blog/')
 const tagHref = (tag: TagId) => localeUrl(lang, `/tag/${tag}/`)
@@ -23,7 +24,7 @@ const chipClass = 'control chip inline-flex items-center rounded-pill px-3 py-1 
   <a href={allHref} aria-current={activeTag ? undefined : 'page'} class={chipClass}>
     {t('blog.allTags')}
   </a>
-  {TAG_DEFINITIONS.map((tag) => (
+  {tags.map((tag) => (
     <a
       href={tagHref(tag.id)}
       aria-current={activeTag === tag.id ? 'page' : undefined}

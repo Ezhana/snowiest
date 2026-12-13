@@ -2,10 +2,14 @@ import { defineCollection } from 'astro:content'
 import { glob } from 'astro/loaders'
 import { z } from 'astro/zod'
 import type { Lang } from './i18n/ui'
-import { BLOG_CONTENT_DIR, LINKS_CONTENT_DIR, MOMENTS_CONTENT_DIR } from './lib/content-paths'
+import {
+  BLOG_CONTENT_DIR,
+  LINKS_CONTENT_DIR,
+  MOMENTS_CONTENT_DIR,
+  TAGS_CONTENT_DIR,
+} from './lib/content-paths'
 import { momentDateFromId } from './lib/moment-id'
 import { parseSiteDate } from './lib/site-date'
-import { TAG_IDS } from './lib/tags'
 
 /**
  * Publication dates are either `YYYY-MM-DD` (site-time-zone midnight) or ISO 8601 with an explicit
@@ -32,7 +36,7 @@ const blog = defineCollection({
         pubDate: frontmatterDate,
         updatedDate: frontmatterDate.optional(),
         heroImage: z.optional(image()),
-        tags: z.array(z.enum(TAG_IDS)).default([]),
+        tags: z.array(z.string()).default([]),
         draft: z.boolean().default(false),
         // Language of the post body. Every language version lives in the post's folder, e.g.
         // `hello-astro/zh.md` and `hello-astro/en.md`; see docs/content-authoring.md.
@@ -65,6 +69,27 @@ const localizedText = z
     message: 'must provide zh, en, or both',
   })
 
+/** Taxonomy labels are always bilingual; the site renders both locales from the same registry. */
+const bilingualText = z.object({
+  zh: z.string().trim().min(1),
+  en: z.string().trim().min(1),
+})
+
+const tags = defineCollection({
+  // One file per tag: `src/content/tags/<id>.md`, mirroring the links collection. The filename is
+  // the tag id and the frontmatter carries the bilingual label and the navigation order.
+  loader: glob({
+    base: `./${TAGS_CONTENT_DIR}`,
+    pattern: '**/*.{md,mdx}',
+    generateId: ({ entry }) => entry.replace(/\.(md|mdx)$/, ''),
+  }),
+  schema: z.object({
+    label: bilingualText,
+    // Footer and filter order; tags without a deliberate position fall back to a stable tail.
+    order: z.number().int().default(1000),
+  }),
+})
+
 const links = defineCollection({
   // One file per link: `src/content/links/<slug>.md`. A link is not necessarily a friend link;
   // the same collection holds friends, tools, references and other places worth listing.
@@ -85,7 +110,7 @@ const links = defineCollection({
     // One-line introduction per language; optional, because a link without a description is
     // still worth listing.
     description: localizedText.optional(),
-    tag: z.enum(TAG_IDS).optional(),
+    tag: z.string().optional(),
     // Optional square icon (absolute URL). Listings fall back to the name's initial when the
     // link has none.
     icon: z.url().optional(),
@@ -114,9 +139,9 @@ const moments = defineCollection({
   // Moments are zero-configuration: the body carries the content, the filename carries the
   // timestamp, and everything else is optional. See docs/content-authoring.md.
   schema: z.object({
-    tags: z.array(z.enum(TAG_IDS)).default([]),
+    tags: z.array(z.string()).default([]),
     lang: z.enum(['zh', 'en']).default('zh'),
   }),
 })
 
-export const collections = { blog, links, moments }
+export const collections = { blog, links, moments, tags }

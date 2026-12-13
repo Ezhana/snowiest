@@ -9,3 +9,4 @@ const CONTENT_DIR = 'src/content'
 export const BLOG_CONTENT_DIR = `${CONTENT_DIR}/blog`
 export const LINKS_CONTENT_DIR = `${CONTENT_DIR}/links`
 export const MOMENTS_CONTENT_DIR = `${CONTENT_DIR}/moments`
+export const TAGS_CONTENT_DIR = `${CONTENT_DIR}/tags`

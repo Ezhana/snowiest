@@ -4,7 +4,7 @@
  *
  * Creates and edits content under `src/content/` from the terminal. It runs on plain Node,
  * outside Vite: shared paths and the moment filename format come from dependency-free TypeScript
- * modules, while tags are read from and written to `src/content/tags.json`.
+ * modules, while tags are one Markdown file per tag under `src/content/tags/`.
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, statSync } from 'node:fs'
@@ -21,14 +21,7 @@ import {
 } from '../src/lib/content-paths.ts'
 import { momentIdFromDate } from '../src/lib/moment-id.ts'
 import { parseSiteDate } from '../src/lib/site-date.ts'
-import {
-  generateTags,
-  GENERATED_FILE,
-  readTags,
-  TAG_ID_PATTERN,
-  TAGS_FILE,
-  writeTags,
-} from './tags.mjs'
+import { addTag, readTags, removeTag, TAG_ID_PATTERN } from './tags.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const LANGS = ['zh', 'en']
@@ -53,7 +46,7 @@ async function usageText() {
            [--description <中文介绍>] [--description-en <英文介绍>] [--tag <id>]
       添加一个链接（友链、工具、常逛的站点等）。
   tag add <id> [--zh <中文名>] [--en <英文名>]
-      添加标签，并重新生成标签类型。
+      添加标签文件 src/content/tags/<id>.md。
   tag list
       列出全部标签。
   tag remove <id>
@@ -857,12 +850,9 @@ async function tagAdd(argv) {
   en = en?.trim()
   if (!en) fail('缺少 --en（英文名称）。')
 
-  tags.push({ id, label: { zh, en } })
-  await writeTags(tags)
-  await generateTags()
+  const file = await addTag({ id, zh, en })
 
-  log(`已添加标签 ${id}（${zh} / ${en}）→ ${relativeToRoot(TAGS_FILE)}`)
-  log(`已更新标签类型 → ${relativeToRoot(GENERATED_FILE)}`)
+  log(`已添加标签 ${id}（${zh} / ${en}）→ ${relativeToRoot(file)}`)
 }
 
 async function tagList(argv) {
@@ -881,7 +871,8 @@ async function tagRemove(argv) {
 
   const id = positionals[0]
   const tags = await loadTags()
-  if (!tags.some((tag) => tag.id === id)) fail(`标签不存在：${id}`)
+  const tag = tags.find((candidate) => candidate.id === id)
+  if (!tag) fail(`标签不存在：${id}`)
   if (tags.length <= 1) {
     fail(
       `标签至少需要保留一个，无法删除 "${id}"。请先运行 \`pnpm content tag add <id>\` 添加新标签，再删除这个标签。`,
@@ -897,11 +888,9 @@ async function tagRemove(argv) {
     )
   }
 
-  await writeTags(tags.filter((tag) => tag.id !== id))
-  await generateTags()
+  const removed = await removeTag(tag)
 
-  log(`已删除标签 ${id} → ${relativeToRoot(TAGS_FILE)}`)
-  log(`已更新标签类型 → ${relativeToRoot(GENERATED_FILE)}`)
+  log(`已删除标签 ${id} → ${relativeToRoot(removed)}`)
 }
 
 async function main(argv) {

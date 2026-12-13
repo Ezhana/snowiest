@@ -19,7 +19,7 @@ pnpm content tag remove <id>
 pnpm content --help
 ```
 
-标签的唯一数据源是 `src/content/tags.json`，用 `pnpm content tag list` 查看当前可用标签。
+标签保存在 `src/content/tags/`，一个标签一个 Markdown 文件；用 `pnpm content tag list` 查看当前可用标签。
 
 ## Moment
 
@@ -100,7 +100,7 @@ pnpm content link add https://astro.build --name Astro --name-en Astro \
 
 ## Tag
 
-标签数据源是 `src/content/tags.json`，CLI 负责修改 JSON 并重新生成 `src/lib/tags.generated.ts`：
+标签数据源是 `src/content/tags/<id>.md`，CLI 直接创建和删除标签文件：
 
 ```sh
 pnpm content tag add seo --zh 搜索 --en SEO
@@ -108,20 +108,20 @@ pnpm content tag list
 pnpm content tag remove seo
 ```
 
-- `tag add`：id 只能使用小写英文字母、数字和连字符；id 重复或缺少中英文名称时报错。交互运行且未给 `--zh` / `--en` 时会依次询问。
-- `tag list`：按 JSON 中的顺序列出 id、中文名和英文名。
+- `tag add`：id 只能使用小写英文字母、数字和连字符；id 重复或缺少中英文名称时报错。交互运行且未给 `--zh` / `--en` 时会依次询问。新标签的 `order` 追加在当前最大顺序之后。
+- `tag list`：按 `order`（其次 id）列出 id、中文名和英文名。
 - `tag remove`：删除标签前会扫描文章、链接、动态的 frontmatter；仍被引用时拒绝删除并列出文件，避免构建失败；标签至少需要保留一个，删除最后一个会直接报错。
-- 直接手改 JSON 也可以，改完运行 `pnpm tags:generate`（或 `pnpm dev` / `pnpm build`）。
+- 直接手改 Markdown 也可以，改完不需要重新生成任何文件。
 
 ## 通用约定
 
 - **编辑器**：读取 `$VISUAL`，其次 `$EDITOR`，支持带参数的值（例如 `EDITOR="code --wait"`）。
 - **非交互环境**：没有 TTY 时不会打开编辑器，也不会提问；此时请用参数提供必需字段，或通过管道给 Moment 提供正文。
 - **生成的文件**：全部是可读的 Markdown，可以直接用编辑器修改；CLI 不维护额外状态，删除文件即下线。
-- **标签校验**：所有 `--tag` 都必须在 `src/content/tags.json` 中定义，否则命令失败并列出可用标签。
+- **标签校验**：所有 `--tag` 都必须有对应的 `src/content/tags/<id>.md`，否则命令失败并列出可用标签。
 - **时间**：Moment 文件名使用运行 CLI 的机器的本地时间与时区偏移；同一个秒内连续发布时会自动顺延，保证文件名唯一。
 
 ## 相关文档
 
 - 内容结构、frontmatter、语言与发布规则：[content-authoring.md](content-authoring.md)
-- 标签数据源：`src/content/tags.json`；生成文件：`src/lib/tags.generated.ts`
+- 标签数据源：`src/content/tags/<id>.md`

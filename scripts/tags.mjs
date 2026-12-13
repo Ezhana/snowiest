@@ -1,83 +1,74 @@
 /**
- * Tag registry: validation, persistence and the generated TypeScript module.
+ * Tag registry stored as one Markdown file per tag under `src/content/tags/`.
  *
- * `src/content/tags.json` is the only source of truth. The site consumes
- * `src/lib/tags.generated.ts`, which this module derives; edit the JSON, not the generated file.
+ * The filename is the tag id; the frontmatter carries the bilingual label and the navigation
+ * order. The site reads the same files through the `tags` content collection, so this module and
+ * `src/lib/tags.ts` must agree on the format.
  */
-import { randomUUID } from 'node:crypto'
-import { readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { parse as parseYaml } from 'yaml'
+import { TAGS_CONTENT_DIR } from '../src/lib/content-paths.ts'
 
 const LANGUAGES = ['zh', 'en']
 
 export const TAG_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
-export const TAGS_FILE = join(ROOT, 'src', 'content', 'tags.json')
-export const GENERATED_FILE = join(ROOT, 'src', 'lib', 'tags.generated.ts')
+export const TAGS_DIR = join(ROOT, TAGS_CONTENT_DIR)
 
 function fail(message) {
   throw new Error(message)
 }
 
-async function formatSource(source, parser, file) {
+/** Write the same style Prettier enforces, so `pnpm format:check` stays green after `tag add`. */
+async function formatTagSource(source, file) {
   const { format, resolveConfig } = await import('prettier')
   const config = (await resolveConfig(file)) ?? {}
-  return format(source, { ...config, parser })
+  return format(source, { ...config, parser: 'markdown' })
 }
 
-function serializeTags(tags) {
-  const objects = tags.map(
-    (tag) =>
-      `  { "id": ${JSON.stringify(tag.id)}, "label": { "zh": ${JSON.stringify(tag.label.zh)}, "en": ${JSON.stringify(tag.label.en)} } }`,
-  )
-  return `[\n${objects.join(',\n')}\n]\n`
+function readFrontmatter(source, file) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*\r?\n?/.exec(source)
+  if (!match) fail(`标签文件缺少 frontmatter：${file}`)
+
+  let data
+  try {
+    data = parseYaml(match[1])
+  } catch (error) {
+    fail(`标签文件 frontmatter 不是合法 YAML（${file}）：${error.message}`)
+  }
+
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    fail(`标签文件 frontmatter 必须是对象：${file}`)
+  }
+
+  return data
 }
 
-function tsString(value) {
-  return `'${value
-    .replace(/\\/g, '\\\\')
-    .replace(/'/g, "\\'")
-    .replace(/\r/g, '\\r')
-    .replace(/\n/g, '\\n')}'`
-}
-
-/** Read and validate the tag registry. */
+/** Read and validate the tag registry, ordered like the site navigation. */
 export async function readTags() {
-  let source
+  let entries
   try {
-    source = await readFile(TAGS_FILE, 'utf8')
+    entries = await readdir(TAGS_DIR)
   } catch (error) {
-    fail(`无法读取标签文件 ${TAGS_FILE}：${error.message}`)
+    fail(`无法读取标签目录 ${TAGS_DIR}：${error.message}`)
   }
 
-  let parsed
-  try {
-    parsed = JSON.parse(source)
-  } catch (error) {
-    fail(`标签文件不是合法 JSON：${error.message}`)
-  }
+  const tags = []
 
-  if (!Array.isArray(parsed) || parsed.length === 0) {
-    fail('标签文件必须是非空数组。')
-  }
-
-  const seen = new Set()
-
-  return parsed.map((entry, index) => {
-    const position = `第 ${index + 1} 个标签`
-
-    if (!entry || typeof entry !== 'object') fail(`${position}必须是对象。`)
-
-    const { id, label } = entry
-    if (typeof id !== 'string' || !TAG_ID_PATTERN.test(id)) {
-      fail(`${position}的 id 无效：只能使用小写英文字母、数字和连字符。`)
+  for (const file of entries.filter((name) => /\.(md|mdx)$/.test(name)).sort()) {
+    const id = file.replace(/\.(md|mdx)$/, '')
+    if (!TAG_ID_PATTERN.test(id)) {
+      fail(`标签文件名不是合法 id：${file}。只能使用小写英文字母、数字和连字符。`)
     }
-    if (seen.has(id)) fail(`标签 id 重复：${id}`)
-    seen.add(id)
 
-    if (!label || typeof label !== 'object') fail(`标签 "${id}" 缺少 label。`)
+    const data = readFrontmatter(await readFile(join(TAGS_DIR, file), 'utf8'), file)
+    const label = data.label
+    if (!label || typeof label !== 'object' || Array.isArray(label)) {
+      fail(`标签 "${id}" 缺少 label。`)
+    }
 
     const labels = {}
     for (const lang of LANGUAGES) {
@@ -88,64 +79,43 @@ export async function readTags() {
       labels[lang] = value.trim()
     }
 
-    return { id, label: labels }
-  })
-}
+    const order = data.order ?? 1000
+    if (!Number.isInteger(order)) fail(`标签 "${id}" 的 order 必须是整数。`)
 
-/** Persist the tag registry, keeping the JSON stable and Prettier-compatible. */
-export async function writeTags(tags) {
-  const source = await formatSource(serializeTags(tags), 'json', TAGS_FILE)
-  const temporaryFile = `${TAGS_FILE}.${process.pid}-${randomUUID()}.tmp`
-
-  // Rename within the same directory so readers see either the old or the new registry, never a
-  // partially written file.
-  try {
-    await writeFile(temporaryFile, source, 'utf8')
-    await rename(temporaryFile, TAGS_FILE)
-  } catch (error) {
-    await rm(temporaryFile, { force: true }).catch(() => {})
-    throw error
+    tags.push({ id, label: labels, order, file: join(TAGS_DIR, file) })
   }
+
+  return tags.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
 }
 
-async function renderTagsModule(tags) {
-  const definitions = tags.map(
-    (tag) =>
-      `  { id: ${tsString(tag.id)}, label: { zh: ${tsString(tag.label.zh)}, en: ${tsString(tag.label.en)} } },`,
-  )
+/** Create a tag file. Refuses to overwrite an existing tag. */
+export async function addTag({ id, zh, en }) {
+  if (!TAG_ID_PATTERN.test(id)) {
+    fail(`无效的标签 id "${id}"：只能使用小写英文字母、数字和连字符。`)
+  }
+
+  const tags = await readTags()
+  if (tags.some((tag) => tag.id === id)) fail(`标签已存在：${id}`)
+
+  const order = tags.reduce((max, tag) => Math.max(max, tag.order), 0) + 10
+  await mkdir(TAGS_DIR, { recursive: true })
+  const file = join(TAGS_DIR, `${id}.md`)
   const source = [
-    '// Generated from src/content/tags.json by scripts/generate-tags.mjs.',
-    '// Do not edit by hand: change the JSON and run `pnpm tags:generate`.',
-    '',
-    `export const TAG_IDS = [${tags.map((tag) => tsString(tag.id)).join(', ')}] as const`,
-    '',
-    'export type TagId = (typeof TAG_IDS)[number]',
-    '',
-    'export const TAG_DEFINITIONS = [',
-    ...definitions,
-    '] as const',
+    '---',
+    'label:',
+    `  zh: ${JSON.stringify(zh)}`,
+    `  en: ${JSON.stringify(en)}`,
+    `order: ${order}`,
+    '---',
     '',
   ].join('\n')
 
-  return formatSource(source, 'typescript', GENERATED_FILE)
+  await writeFile(file, await formatTagSource(source, file), 'utf8')
+  return file
 }
 
-/**
- * Regenerate `src/lib/tags.generated.ts` from the JSON registry. With `check`, verify that the
- * committed module is current instead of writing it.
- */
-export async function generateTags({ check = false } = {}) {
-  const tags = await readTags()
-  const source = await renderTagsModule(tags)
-  const current = await readFile(GENERATED_FILE, 'utf8').catch(() => '')
-  const changed = current !== source
-
-  if (check && changed) {
-    fail(`标签类型文件已过期：${GENERATED_FILE}。运行 pnpm tags:generate 重新生成。`)
-  }
-  if (!check && changed) {
-    await writeFile(GENERATED_FILE, source, 'utf8')
-  }
-
-  return { tags, changed }
+/** Remove a tag file. Callers are responsible for checking references first. */
+export async function removeTag(tag) {
+  await rm(tag.file, { force: false })
+  return tag.file
 }

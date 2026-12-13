@@ -1,7 +1,7 @@
 import { getCollection, render, type CollectionEntry } from 'astro:content'
 import type { Lang } from '../i18n/ui'
 import { momentDateFromId } from './moment-id'
-import type { TagId } from './tags'
+import { assertKnownTags, type TagId } from './tags'
 
 /** Content record behind a moment; pages and components consume `MomentView` instead. */
 export type Moment = CollectionEntry<'moments'>
@@ -27,6 +27,7 @@ function momentDate(moment: Moment): Date {
 /** All moments, newest first. */
 async function getMoments(): Promise<Moment[]> {
   const moments = await getCollection('moments')
+  await assertKnownTags(moments)
   return [...moments].sort((a, b) => momentDate(b).getTime() - momentDate(a).getTime())
 }
 

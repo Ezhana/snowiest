@@ -1,7 +1,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content'
 import { localizedValue } from '../i18n/localized'
 import type { Lang } from '../i18n/ui'
-import type { TagId } from './tags'
+import { assertKnownTags, type TagId } from './tags'
 
 /** Content record behind a link; pages and components consume `LinkView` instead. */
 export type Link = CollectionEntry<'links'>
@@ -110,6 +110,7 @@ function assertLinkConventions(links: Link[]): void {
  */
 export async function getLinks(): Promise<Link[]> {
   const links = await getCollection('links')
+  await assertKnownTags(links)
   assertLinkConventions(links)
   return [...links].sort((a, b) =>
     a.data.slug < b.data.slug ? -1 : a.data.slug > b.data.slug ? 1 : 0,

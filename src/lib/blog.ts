@@ -3,7 +3,7 @@ import type { ImageMetadata } from 'astro'
 import type { Lang } from '../i18n/ui'
 import { BLOG_CONTENT_DIR } from './content-paths'
 import { siteMonthKey, siteMonthStart } from './site-date'
-import type { TagId } from './tags'
+import { assertKnownTags, type TagId } from './tags'
 
 export const BLOG_PAGE_SIZE = 5
 
@@ -131,6 +131,7 @@ function sortByPubDate(posts: BlogPost[], order: BlogOrder): BlogPost[] {
 async function readVisibleBlogPosts(): Promise<BlogPost[]> {
   const posts = await getCollection('blog')
 
+  await assertKnownTags(posts)
   assertPostConventions(posts)
 
   return import.meta.env.DEV

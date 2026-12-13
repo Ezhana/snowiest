@@ -64,11 +64,13 @@ export async function buildAtomFeed(lang: Lang, site: URL | undefined): Promise<
       published: post.data.pubDate,
       description: post.data.description,
       author: [{ name: SITE_AUTHOR, link: SITE_GITHUB_PROFILE_URL }],
-      category: post.data.tags.map((tag) => ({
-        term: tag,
-        name: getTagLabel(tag, lang),
-        scheme: new URL(localeUrl(lang, `/tag/${tag}/`), site).toString(),
-      })),
+      category: await Promise.all(
+        post.data.tags.map(async (tag) => ({
+          term: tag,
+          name: await getTagLabel(tag, lang),
+          scheme: new URL(localeUrl(lang, `/tag/${tag}/`), site).toString(),
+        })),
+      ),
     })
   }
 

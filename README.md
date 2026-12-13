@@ -17,13 +17,12 @@ pnpm preview    # 预览构建结果
 
 其他命令：
 
-| 命令                 | 作用                                    |
-| :------------------- | :-------------------------------------- |
-| `pnpm content`       | 创建内容、维护标签，见下文              |
-| `pnpm tags:generate` | 从 `src/content/tags.json` 生成标签类型 |
-| `pnpm lint`          | 运行 ESLint                             |
-| `pnpm format`        | 使用 Prettier 格式化                    |
-| `pnpm format:check`  | 检查格式                                |
+| 命令                | 作用                       |
+| :------------------ | :------------------------- |
+| `pnpm content`      | 创建内容、维护标签，见下文 |
+| `pnpm lint`         | 运行 ESLint                |
+| `pnpm format`       | 使用 Prettier 格式化       |
+| `pnpm format:check` | 检查格式                   |
 
 ## 项目结构
 
@@ -37,7 +36,7 @@ pnpm preview    # 预览构建结果
 │   ├── content/blog/             # 文章
 │   ├── content/links/            # 链接（友链、工具、常逛的站点等）
 │   ├── content/moments/          # 动态
-│   ├── content/tags.json         # 标签唯一数据源（生成 src/lib/tags.generated.ts）
+│   ├── content/tags/             # 标签：一个标签一个 Markdown 文件
 │   ├── lib/                      # 内容查询、标签数据与跨 feature 客户端工具
 │   ├── i18n/                     # 中英文案（界面文案 + 页面文案）与路由
 │   ├── layouts/                  # 页面与文章布局

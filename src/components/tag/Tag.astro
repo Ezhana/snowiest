@@ -20,7 +20,7 @@ interface Props {
 }
 
 const { tag, lang = getLang(Astro.currentLocale), interactive = false, className } = Astro.props
-const label = getTagLabel(tag, lang)
+const label = await getTagLabel(tag, lang)
 const href = localeUrl(lang, `/tag/${tag}/`)
 ---
 

@@ -1,6 +1,6 @@
 ---
 import { getLang, useTranslations } from '../../i18n/ui'
-import { TAG_DEFINITIONS } from '../../lib/tags'
+import { getTags } from '../../lib/tags'
 import { CONTENT_LICENSE_NAME, CONTENT_LICENSE_URL, SITE_GITHUB_URL, SITE_URL } from '../../consts'
 import { atomUrl, rssUrl } from '../../i18n/routing'
 import Tag from '../tag/Tag.astro'
@@ -8,6 +8,7 @@ import Tag from '../tag/Tag.astro'
 const today = new Date()
 const lang = getLang(Astro.currentLocale)
 const t = useTranslations(lang)
+const tags = await getTags()
 const [licenseBefore, licenseAfter = ''] = t('footer.license').split('{license}')
 ---
 
@@ -16,7 +17,7 @@ const [licenseBefore, licenseAfter = ''] = t('footer.license').split('{license}'
     aria-label={t('tags.label')}
     class="mb-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2"
   >
-    {TAG_DEFINITIONS.map((tag) => (
+    {tags.map((tag) => (
       <Tag className="text-fg-muted" tag={tag.id} lang={lang} interactive />
     ))}
   </nav>

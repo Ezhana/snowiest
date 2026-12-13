@@ -17,7 +17,7 @@ interface Props {
 const { tag } = Astro.props
 const lang = getLang(Astro.currentLocale)
 const t = useTranslations(lang)
-const tagLabel = getTagLabel(tag, lang)
+const tagLabel = await getTagLabel(tag, lang)
 const { posts, links, moments } = await getTagResources(tag, lang)
 
 const title = `#${tagLabel}`

@@ -1,18 +1,19 @@
 # 内容管理指南
 
-站点的内容都在 `src/content/` 下，按资源类型分为三个集合，完全基于 Git，没有后台或 CMS：
+站点的内容都在 `src/content/` 下，按资源类型分为四个集合，完全基于 Git，没有后台或 CMS：
 
-| 集合      | 目录                   | 用途                           |
-| :-------- | :--------------------- | :----------------------------- |
-| `blog`    | `src/content/blog/`    | 文章                           |
-| `links`   | `src/content/links/`   | 链接：友链、工具、常逛的站点等 |
-| `moments` | `src/content/moments/` | 动态：一两句话的短内容         |
+| 集合      | 目录                   | 用途                             |
+| :-------- | :--------------------- | :------------------------------- |
+| `blog`    | `src/content/blog/`    | 文章                             |
+| `links`   | `src/content/links/`   | 链接：友链、工具、常逛的站点等   |
+| `moments` | `src/content/moments/` | 动态：一两句话的短内容           |
+| `tags`    | `src/content/tags/`    | 标签：一个标签一个 Markdown 文件 |
 
 日常新建内容推荐用 [content CLI](content-cli.md)（`pnpm content ...`），它负责生成元数据和文件名；也可以用编辑器直接建文件，规则见下文。推送 `main` 后由 GitHub Actions 构建并发布。
 
 ## 双语字段与回退
 
-带语言的字段写成 `{ zh, en }`，至少提供一种。渲染时按「当前语言 → 默认语言（中文）→ 其他可用语言」回退，缺失翻译不会显示为空。规则集中在 `src/i18n/localized.ts`；链接的 `names` 与 `description` 都遵循它。
+带语言的字段写成 `{ zh, en }`，至少提供一种。渲染时按「当前语言 → 默认语言（中文）→ 其他可用语言」回退，缺失翻译不会显示为空。规则集中在 `src/i18n/localized.ts`；链接的 `names` 与 `description`、标签的 `label` 都遵循它。标签的两种语言都必须填写。
 
 ## 文章（Blog）
 
@@ -89,7 +90,7 @@ lang: zh # 可选，默认 zh；英文译文写 en
 | `description` | 是   | 摘要，列表/SEO/RSS 共用                                                 |
 | `pubDate`     | 是   | 排序、时间轴、分页依据；`YYYY-MM-DD` 或带时区偏移的 ISO 8601 时间       |
 | `updatedDate` | 否   | 详情页显示最后更新时间；格式同 `pubDate`，且不能早于 `pubDate`          |
-| `tags`        | 否   | 标签 id 数组，必须是 `src/content/tags.json` 中已定义的 id              |
+| `tags`        | 否   | 标签 id 数组，必须在 `src/content/tags/<id>.md` 中定义                  |
 | `heroImage`   | 否   | 本地封面图，路径相对于当前文件；同时用于列表缩略图、详情大图和 OG image |
 | `draft`       | 否   | `true` 时只在开发服务器可见，生产构建排除                               |
 | `lang`        | 否   | `zh`（默认）或 `en`；译文与原文同目录，推荐文件名用语言代码             |
@@ -173,19 +174,27 @@ echo '来自管道的一句话' | pnpm content moment add
 
 ## 标签
 
-标签的唯一数据源是 `src/content/tags.json`，一个文件描述全部标签：
+标签和链接一样，一个标签一个 Markdown 文件，文件名就是标签 id：
 
-```json
-[
-  { "id": "design", "label": { "zh": "设计", "en": "Design" } },
-  { "id": "engineering", "label": { "zh": "工程", "en": "Engineering" } }
-]
+```text
+src/content/tags/
+├── design.md
+└── engineering.md
 ```
 
-- `id` 只能使用小写英文字母、数字和连字符，且不能重复；`label.zh` / `label.en` 都必须填写。
-- 修改 JSON 后运行 `pnpm tags:generate` 生成 `src/lib/tags.generated.ts`；`pnpm dev` 和 `pnpm build` 会自动执行这一步。如果绕过 pnpm 直接运行 `astro dev` / `astro build`，需要先手动生成。**不要直接修改生成文件。**
+```md
+---
+label:
+  zh: 设计
+  en: Design
+order: 10
+---
+```
+
+- 文件名（标签 id）只能使用小写英文字母、数字和连字符；`label.zh` / `label.en` 都必须填写。
+- `order` 只影响标签在 Footer 和博客标签筛选里的顺序，可省略（默认排在最后）。
 - 推荐用 CLI 维护：`pnpm content tag add <id> --zh <中文名> --en <英文名>`、`pnpm content tag list`、`pnpm content tag remove <id>`。仍被文章、链接或动态引用的标签不允许删除。
-- 文章 frontmatter、链接和动态的 `tag` 都必须引用已定义的 id；否则构建失败。
+- 文章 frontmatter、链接和动态的 `tag` 都必须引用已存在的标签文件；构建时校验，缺失会让构建失败。
 
 标签会自动获得：
 
@@ -235,12 +244,11 @@ echo '来自管道的一句话' | pnpm content moment add
 ```sh
 pnpm dev
 pnpm build
-pnpm tags:check
 pnpm lint:check
 pnpm format:check
 ```
 
-构建前会由 `pnpm tags:generate` 把 `tags.json` 编译成类型；构建会校验 frontmatter、标签 id、封面图片路径、链接的 slug/名称/URL/描述、动态文件名的时间戳格式、文章目录名的 URL 规则，以及同一目录下同一语言只有一篇。发布前建议检查：
+构建会校验 frontmatter、标签引用是否有对应的标签文件、封面图片路径、链接的 slug/名称/URL/描述、动态文件名的时间戳格式、文章目录名的 URL 规则，以及同一目录下同一语言只有一篇。发布前建议检查：
 
 - `/blog/`、`/blog/?page=2`、`/blog/?order=oldest`；
 - `/tag/<tag>/`（文章列表、关联链接、相关动态与时间排序）；
