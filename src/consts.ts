@@ -11,6 +11,9 @@ export const SITE_GITHUB_URL = 'https://github.com/Ezhana/snowiest'
 /** Where link exchanges are requested; the Links page points its exchange note here. */
 export const SITE_LINK_EXCHANGE_URL = 'https://github.com/Ezhana/snowiest/issues/1'
 
+/** Primary fingerprint of the OpenPGP key published on the About page (40 hex digits, no spaces). */
+export const SITE_GPG_FINGERPRINT = '5C49DA5288524669728CE6B37563FC4883EB74CA'
+
 /** Content licence shown in the footer and in the feed metadata. See LICENSE-CONTENT. */
 export const CONTENT_LICENSE_NAME = 'CC BY-NC-SA 4.0'
 export const CONTENT_LICENSE_URL = 'https://creativecommons.org/licenses/by-nc-sa/4.0/'
@@ -33,3 +36,6 @@ export function withBase(path: string): string {
   const base = BASE_PATH.replace(/\/+$/, '')
   return `${base}/${path.replace(/^\/+/, '')}`
 }
+
+/** Armored public key linked from the About page; the file lives in `public/gpg/`. */
+export const SITE_GPG_PUBLIC_KEY_URL = withBase('/gpg/ezhana.asc')

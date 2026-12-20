@@ -10,6 +10,9 @@ node_modules/
 # private content repository, synced by scripts/content-sync.mjs
 .content/
 
+# local-only GPG material (the armored public key lives in public/gpg/)
+.secrets/
+
 # logs
 npm-debug.log*
 yarn-debug.log*
@@ -26,3 +29,5 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+.openidea/

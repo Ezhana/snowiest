@@ -6,7 +6,12 @@ import type { ImageMetadata } from 'astro'
 import FallbackImage from '../../assets/blog-placeholder-1.jpg'
 import { getLang, useTranslations, type Lang } from '../../i18n/ui'
 import { atomUrl, localeUrl, rssUrl, stripBase, stripLocale } from '../../i18n/routing'
-import { SITE_AUTHOR, SITE_GITHUB_PROFILE_URL, withBase } from '../../consts'
+import {
+  SITE_AUTHOR,
+  SITE_GITHUB_PROFILE_URL,
+  SITE_GPG_PUBLIC_KEY_URL,
+  withBase,
+} from '../../consts'
 
 interface Props {
   title: string
@@ -80,6 +85,12 @@ const hreflangCodes: Record<Lang, string> = { zh: 'zh-CN', en: 'en' }
   type="application/atom+xml"
   title={`${siteTitle} (Atom)`}
   href={new URL(atomUrl(lang), Astro.site)}
+/>
+<!-- Machine-readable pointer to the key linked from the About page. -->
+<link
+  rel="pgpkey"
+  type="application/pgp-keys"
+  href={new URL(SITE_GPG_PUBLIC_KEY_URL, Astro.site)}
 />
 <meta name="generator" content={Astro.generator} />
 <meta name="author" content={SITE_AUTHOR} />

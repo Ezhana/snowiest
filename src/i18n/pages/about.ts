@@ -30,6 +30,9 @@ interface AboutCopy {
   updates: string
   findMeHeading: string
   findMe: string
+  gpgKeyLabel: string
+  gpgFingerprintLabel: string
+  copyFingerprint: string
   ps: string
 }
 
@@ -49,6 +52,9 @@ const zh: AboutCopy = {
   updates: `这里会发文章，更会发牢骚。会<del>吹牛不带草稿纸</del>谈天说地，论断古今。<del class="text-fg-muted decoration-danger">每周更新</del>，<ins class="text-accent decoration-accent decoration-wavy">不定期更新，但不会消失。</ins>`,
   findMeHeading: '找到我',
   findMe: `最直接的地方是 <a class="copy-link" href="${SITE_GITHUB_PROFILE_URL}">GitHub</a>；想安静地看更新，可以订阅 <a class="copy-link" href="${rssUrl('zh')}">RSS</a>；想从头读起，直接去<a class="copy-link" href="${localeUrl('zh', '/blog/')}">博客</a>。`,
+  gpgKeyLabel: 'GPG 公钥',
+  gpgFingerprintLabel: 'GPG 指纹：',
+  copyFingerprint: '复制 GPG 指纹',
   ps: `<strong>P.S.</strong> 这篇自我介绍<del class="decoration-danger">写于一个很清醒的下午</del>，<ins class="text-accent decoration-accent decoration-wavy">其实改了四遍。</ins>`,
 }
 
@@ -68,6 +74,9 @@ const en: AboutCopy = {
   updates: `Expect tech articles, rants, anecdotes, ACGN news, and reflections. <del class="text-fg-muted decoration-danger">Weekly updates.</del> <ins class="text-accent decoration-accent decoration-wavy">Irregular updates, but it isn't going away.</ins>`,
   findMeHeading: 'Find me',
   findMe: `The most direct place is <a class="copy-link" href="${SITE_GITHUB_PROFILE_URL}">GitHub</a>. If you'd rather read quietly, subscribe to the <a class="copy-link" href="${rssUrl('en')}">RSS feed</a>; if you want to start from the beginning, the <a class="copy-link" href="${localeUrl('en', '/blog/')}">blog</a> is always open.`,
+  gpgKeyLabel: 'GPG public key',
+  gpgFingerprintLabel: 'GPG fingerprint:',
+  copyFingerprint: 'Copy GPG fingerprint',
   ps: `<strong>P.S.</strong> This introduction was <del class="decoration-danger">written in one very clear afternoon</del>, actually revised four times.`,
 }
 

@@ -1,11 +1,14 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import Comment from '../comment/Comment.astro'
+import CopyButton from '../site/CopyButton.astro'
 import { aboutCopy } from '../../i18n/pages/about'
 import { getLang } from '../../i18n/ui'
+import { SITE_GPG_FINGERPRINT, SITE_GPG_PUBLIC_KEY_URL } from '../../consts'
 
 const lang = getLang(Astro.currentLocale)
 const copy = aboutCopy[lang]
+const fingerprintGroups = SITE_GPG_FINGERPRINT.toUpperCase().match(/.{4}/g) ?? []
 ---
 
 <BaseLayout title={copy.title} description={copy.description}>
@@ -40,6 +43,37 @@ const copy = aboutCopy[lang]
         <h2 class="text-h2 font-bold text-fg-strong">{copy.findMeHeading}</h2>
 
         <p set:html={copy.findMe} />
+
+        <div class="flex items-center gap-3">
+          <a
+            class="copy-link inline-flex shrink-0 items-center gap-1 font-mono text-small"
+            href={SITE_GPG_PUBLIC_KEY_URL}
+            type="application/pgp-keys"
+            download="ezhana.asc"
+            aria-label={copy.gpgKeyLabel}
+          >
+            GPG
+            <svg
+              class="size-3"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 4v11"></path>
+              <path d="m7 10 5 5 5-5"></path>
+              <path d="M5 20h14"></path>
+            </svg>
+          </a>
+          <span class="sr-only">{copy.gpgFingerprintLabel}</span>
+          <code class="min-w-0 break-words font-mono text-caption text-fg-muted" translate="no">
+            {fingerprintGroups.join(' ')}
+          </code>
+          <CopyButton text={SITE_GPG_FINGERPRINT} ariaLabel={copy.copyFingerprint} />
+        </div>
 
         <p class="text-small text-fg-muted" set:html={copy.ps} />
       </div>
